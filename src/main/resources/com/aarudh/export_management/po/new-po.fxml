@@ -5,6 +5,7 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -27,6 +28,22 @@
                      </font>
                   </Label>
                   <TextField fx:id="poNumberField" prefHeight="40.0" prefWidth="300.0" promptText="Enter PO number" />
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" prefHeight="100.0" prefWidth="450.0" spacing="15.0">
+               <children>
+                  <Label prefWidth="120.0" text="Order Type">
+                     <font><Font name="System Bold" size="14.0" /></font>
+                  </Label>
+                  <ComboBox fx:id="orderTypeComboBox" prefHeight="40.0" prefWidth="300.0" />
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" prefHeight="100.0" prefWidth="450.0" spacing="15.0">
+               <children>
+                  <Label prefWidth="120.0" text="Allocated Amount">
+                     <font><Font name="System Bold" size="14.0" /></font>
+                  </Label>
+                  <TextField fx:id="allocatedAmountField" prefHeight="40.0" prefWidth="300.0" promptText="Enter purchase budget" />
                </children>
             </HBox>
             <HBox alignment="CENTER_LEFT" prefHeight="100.0" prefWidth="450.0" spacing="15.0">

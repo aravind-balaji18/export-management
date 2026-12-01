@@ -4,6 +4,7 @@ import com.aarudh.export_management.dto.DocumentResponse;
 import com.aarudh.export_management.model.enums.PendingReason;
 import com.aarudh.export_management.model.enums.PoDocumentStatus;
 import com.aarudh.export_management.model.enums.PoDocumentType;
+import com.aarudh.export_management.model.enums.OrderType;
 import com.aarudh.export_management.windows.client.PurchaseOrderApiClient;
 import com.aarudh.export_management.windows.dto.PurchaseOrderRow;
 import javafx.fxml.FXML;
@@ -27,6 +28,12 @@ public class EditPoController {
 
     @FXML
     private DatePicker deliveryDatePicker;
+
+    @FXML
+    private ComboBox<OrderType> orderTypeComboBox;
+
+    @FXML
+    private TextField allocatedAmountField;
 
     @FXML
     private ComboBox<String> statusComboBox;
@@ -89,6 +96,7 @@ public class EditPoController {
 
     @FXML
     private void initialize() {
+        orderTypeComboBox.getItems().setAll(OrderType.values());
         saveButton.setOnAction(event -> savePurchaseOrder());
         cancelButton.setOnAction(event -> goBack());
         poSheetButton.setOnAction(event ->
@@ -266,7 +274,9 @@ public class EditPoController {
                     purchaseOrder.getPoId(),
                     poNumberField.getText(),
                     deliveryDatePicker.getValue().toString(),
-                    statusComboBox.getValue()
+                    statusComboBox.getValue(),
+                    orderTypeComboBox.getValue(),
+                    new java.math.BigDecimal(allocatedAmountField.getText().trim())
             );
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("Update Successful");
@@ -425,6 +435,8 @@ public class EditPoController {
         this.purchaseOrder = purchaseOrder;
         poNumberField.setText(purchaseOrder.getPoNumber());
         deliveryDatePicker.setValue(purchaseOrder.getDeliveryDate());
+        orderTypeComboBox.setValue(purchaseOrder.getOrderType());
+        allocatedAmountField.setText(purchaseOrder.getAllocatedPurchaseAmount().toPlainString());
         statusComboBox.getItems().setAll(
                 "INITIATED",
                 "PROCESSING",

@@ -5,6 +5,7 @@ import com.aarudh.export_management.model.PurchaseOrder;
 import com.aarudh.export_management.model.enums.PendingReason;
 import com.aarudh.export_management.model.enums.PoDocumentStatus;
 import com.aarudh.export_management.model.enums.PoDocumentType;
+import com.aarudh.export_management.model.enums.OrderType;
 import com.aarudh.export_management.model.enums.PurchaseOrderStatus;
 import com.aarudh.export_management.repository.PoDocumentRepository;
 import com.aarudh.export_management.repository.PurchaseOrderRepository;
@@ -41,6 +42,7 @@ public class PoDocumentService {
         PurchaseOrder purchaseOrder = purchaseOrderRepository
                 .findById(poId)
                 .orElseThrow(() -> new IllegalArgumentException("PO not found: " + poId));
+        ensureOpen(purchaseOrder);
         // Case 1: Document is being uploaded
         if (file != null && !file.isEmpty()) {
             try {
@@ -70,10 +72,12 @@ public class PoDocumentService {
                     purchaseOrder.setStatus(PurchaseOrderStatus.PROCESSING);
                     purchaseOrderRepository.save(purchaseOrder);
                 }
+                closeIfDispatchDocumentsComplete(purchaseOrder);
                 return savedDocument;
             } catch (IOException e) {
                 throw new RuntimeException("Failed to store file", e);
             }
+
         }
         // Case 2: Document is not available, so reason is provided
         if (pendingReason != null) {
@@ -97,6 +101,44 @@ public class PoDocumentService {
         }
         // Neither file nor reason was provided
         throw new IllegalArgumentException("Either a file or a pending reason must be provided");
+    }
+
+    public PurchaseOrder startDispatch(UUID poId) {
+        PurchaseOrder purchaseOrder = purchaseOrderRepository.findById(poId)
+                .orElseThrow(() -> new IllegalArgumentException("PO not found: " + poId));
+        if (purchaseOrder.getDispatchedAt() == null) {
+            purchaseOrder.setDispatchedAt(LocalDateTime.now());
+        }
+        closeIfDispatchDocumentsComplete(purchaseOrder);
+        return purchaseOrderRepository.save(purchaseOrder);
+    }
+
+    private void closeIfDispatchDocumentsComplete(PurchaseOrder purchaseOrder) {
+        if (purchaseOrder.getDispatchedAt() == null || purchaseOrder.getClosedAt() != null) {
+            return;
+        }
+        PoDocumentType[] requiredTypes = purchaseOrder.getOrderType() == OrderType.EXPORT
+                ? new PoDocumentType[] {
+                        PoDocumentType.EXPORT_INVOICE,
+                        PoDocumentType.PACKING_LIST,
+                        PoDocumentType.SHIPPING_BILL,
+                        PoDocumentType.SEA_WAY_BILL,
+                        PoDocumentType.BILL_OF_LADING
+                }
+                : new PoDocumentType[] {
+                        PoDocumentType.DOMESTIC_INVOICE,
+                        PoDocumentType.PACKING_LIST,
+                        PoDocumentType.E_WAY_BILL
+                };
+        boolean complete = java.util.Arrays.stream(requiredTypes).allMatch(type ->
+                poDocumentRepository.findByPurchaseOrderIdAndDocumentType(purchaseOrder.getId(), type)
+                        .filter(document -> document.getStatus() == PoDocumentStatus.UPLOADED)
+                        .isPresent());
+        if (complete) {
+            purchaseOrder.setClosedAt(LocalDateTime.now());
+            purchaseOrder.setStatus(PurchaseOrderStatus.COMPLETED);
+            purchaseOrderRepository.save(purchaseOrder);
+        }
     }
 
     public Resource getDocument(UUID poId, PoDocumentType documentType) {
@@ -133,6 +175,7 @@ public class PoDocumentService {
         PoDocument document = poDocumentRepository
                 .findByPurchaseOrderIdAndDocumentType(poId, documentType)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        ensureOpen(document.getPurchaseOrder());
         if (document.getStatus() != PoDocumentStatus.UPLOADED) {
             throw new IllegalArgumentException("Document has not been uploaded");
         }
@@ -150,6 +193,7 @@ public class PoDocumentService {
     public void removeDocument(UUID documentId) {
         PoDocument document = poDocumentRepository.findById(documentId)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        ensureOpen(document.getPurchaseOrder());
         if (document.getStatus() != PoDocumentStatus.UPLOADED) {
             throw new IllegalArgumentException("Document has not been uploaded");
         }
@@ -162,6 +206,12 @@ public class PoDocumentService {
             }
         }
         poDocumentRepository.delete(document);
+    }
+
+    private void ensureOpen(PurchaseOrder purchaseOrder) {
+        if (purchaseOrder.getClosedAt() != null) {
+            throw new IllegalStateException("Documents on a closed purchase order cannot be changed");
+        }
     }
 
 }

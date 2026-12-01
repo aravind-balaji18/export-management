@@ -8,6 +8,7 @@ import com.aarudh.export_management.model.enums.PoDocumentType;
 import com.aarudh.export_management.windows.client.PurchaseOrderApiClient;
 import com.aarudh.export_management.windows.dto.PurchaseOrderRow;
 import javafx.beans.property.StringProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -40,6 +41,12 @@ public class PoTrackingController {
     private TableColumn<PurchaseOrderRow, LocalDate> deliveryDateColumn;
 
     @FXML
+    private TableColumn<PurchaseOrderRow, String> orderTypeColumn;
+
+    @FXML
+    private TableColumn<PurchaseOrderRow, String> allocatedAmountColumn;
+
+    @FXML
     private TableColumn<PurchaseOrderRow, String> statusColumn;
 
     @FXML
@@ -58,6 +65,9 @@ public class PoTrackingController {
     private TableColumn<PurchaseOrderRow, Void> actionColumn;
 
     @FXML
+    private TableColumn<PurchaseOrderRow, Void> productionColumn;
+
+    @FXML
     private void initialize() {
         poNumberColumn.setCellValueFactory(
                 cellData -> cellData.getValue().poNumberProperty());
@@ -65,6 +75,12 @@ public class PoTrackingController {
                 cellData -> cellData.getValue().deliveryDateProperty());
         statusColumn.setCellValueFactory(
                 cellData -> cellData.getValue().statusProperty());
+        orderTypeColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(cellData.getValue().getOrderType() == null
+                        ? "DOMESTIC" : cellData.getValue().getOrderType().name()));
+        allocatedAmountColumn.setCellValueFactory(
+                cellData -> new ReadOnlyObjectWrapper<>(cellData.getValue().getAllocatedPurchaseAmount() == null
+                        ? "0" : cellData.getValue().getAllocatedPurchaseAmount().toPlainString()));
         poSheetColumn.setCellFactory(
                 column -> createDocumentCell(PoDocumentType.PO_SHEET));
         designSheetColumn.setCellFactory(
@@ -73,26 +89,9 @@ public class PoTrackingController {
                 column -> createDocumentCell(PoDocumentType.LABEL_ARTWORK));
         packingMaterialArtworkColumn.setCellFactory(
                 column -> createDocumentCell(PoDocumentType.PACKING_MATERIAL_ARTWORK));
-        actionColumn.setCellFactory(column -> new TableCell<>() {
-            private final Button editButton = new Button("Edit");
-            {
-                editButton.setOnAction(event -> {
-                    PurchaseOrderRow row = getTableRow().getItem();
-                    if (row != null) {
-                        openEditPo(row);
-                    }
-                });
-            }
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
-                    setGraphic(null);
-                    return;
-                }
-                setGraphic(editButton);
-            }
-        });
+        actionColumn.setCellFactory(column -> createActionCell("Edit", this::openEditPo));
+        productionColumn.setCellFactory(column ->
+                createActionCell("Production Status", this::openProduction));
         loadPurchaseOrders();
         poNumberColumn.setSortable(true);
         statusColumn.setSortable(true);
@@ -100,18 +99,42 @@ public class PoTrackingController {
         enableCopy();
     }
 
+    private TableCell<PurchaseOrderRow, Void> createActionCell(
+            String buttonText,
+            java.util.function.Consumer<PurchaseOrderRow> action) {
+        return new TableCell<>() {
+            private final Button button = new Button(buttonText);
+
+            {
+                button.setOnAction(event -> {
+                    PurchaseOrderRow row = getTableRow().getItem();
+                    if (row != null) {
+                        action.accept(row);
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty || getTableRow() == null || getTableRow().getItem() == null
+                        ? null : button);
+            }
+        };
+    }
+
     private void openEditPo(PurchaseOrderRow row) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
-                            "/com/aarudh/export_management/po/edit-po.fxml"));
+                    "/com/aarudh/export_management/po/edit-po.fxml"));
             Parent root = loader.load();
             EditPoController controller = loader.getController();
             controller.setPurchaseOrder(row);
             Stage stage = (Stage) poTable.getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.setTitle("Aarudh Export - Edit Purchase Order");
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (IOException | RuntimeException e) {
+            showError(e.getMessage());
         }
     }
 
@@ -122,12 +145,35 @@ public class PoTrackingController {
             ObservableList<PurchaseOrderRow> rows = FXCollections.observableArrayList();
             for (PurchaseOrderResponse po : purchaseOrders) {
                 rows.add(new PurchaseOrderRow(po.id(), po.poNumber(), po.deliveryDate(),
-                        po.status().toString(),po.documents()));
+                        po.status().toString(), po.documents(), po.orderType(), po.allocatedPurchaseAmount()));
             }
             poTable.setItems(rows);
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private void openProduction(PurchaseOrderRow row) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/aarudh/export_management/po/production.fxml"));
+            Parent root = loader.load();
+            ProductionController controller = loader.getController();
+            controller.setPurchaseOrder(row);
+            Stage stage = (Stage) poTable.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.setTitle("Aarudh Export - Production Status");
+        } catch (IOException | RuntimeException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Unable to open production status");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
     private TableCell<PurchaseOrderRow, Void> createDocumentCell(
@@ -157,7 +203,17 @@ public class PoTrackingController {
                 if (document == null) {
                     setText("Pending");
                 } else if (document.status() == PoDocumentStatus.UPLOADED) {
-                    setText("✓ Uploaded");
+                    Button openButton = new Button("✓ Open");
+                    openButton.setOnAction(event -> {
+                        try {
+                            new PurchaseOrderApiClient().openDocument(row.getPoId(), documentType);
+                        } catch (Exception e) {
+                            showError(e.getMessage());
+                        }
+                    });
+                    setText(null);
+                    setGraphic(openButton);
+                    return;
                 } else if (document.status() == PoDocumentStatus.PENDING) {
                     setText(formatPendingReason(document.pendingReason()));
                 } else {

@@ -32,12 +32,15 @@
             <TableView fx:id="poTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
               <columns>
                 <TableColumn fx:id="poNumberColumn" prefWidth="150.0" text="PO NUMBER" />
+                <TableColumn fx:id="orderTypeColumn" prefWidth="100.0" text="ORDER TYPE" />
+                <TableColumn fx:id="allocatedAmountColumn" prefWidth="130.0" text="ALLOCATED AMOUNT" />
                 <TableColumn fx:id="poSheetColumn" prefWidth="120.0" text="PO SHEET" />
                   <TableColumn fx:id="designSheetColumn" prefWidth="140.0" text="DESIGN SHEET" />
                   <TableColumn fx:id="labelArtworkColumn" prefWidth="170.0" text="LABEL ARTWORK" />
                   <TableColumn fx:id="packingMaterialArtworkColumn" prefWidth="170.0" text="Packing Material Artwork" />
                   <TableColumn fx:id="deliveryDateColumn" minWidth="7.0" prefWidth="130.0" text="Delivery Date" />
                   <TableColumn fx:id="statusColumn" minWidth="9.0" prefWidth="122.0" text="Status" />
+                  <TableColumn fx:id="productionColumn" prefWidth="150.0" text="Production" />
                   <TableColumn fx:id="actionColumn" prefWidth="100.0" text="Action" />
               </columns>
                <columnResizePolicy>

@@ -1,16 +1,21 @@
 # Export Management
 
-Export Management is a purchase-order tracking application with a JavaFX desktop client and a Spring Boot REST API. It stores purchase orders and document status in PostgreSQL, while uploaded PDF files are stored on the server's filesystem.
+Export Management is a production and purchase-order tracking application with a JavaFX desktop client and a Spring Boot REST API. It stores purchase orders and production/material records in PostgreSQL, while uploaded files are stored on the server's filesystem.
 
 ## Features
 
 - Create, list, and update purchase orders.
-- Track the PO status (`INITIATED`, `PROCESSING`, `COMPLETED`, or `CANCELLED`).
+- Record whether an order is domestic or export, its delivery date, and its allocated purchase amount.
+- Track the PO status (`INITIATED`, `PROCESSING`, `COMPLETED`, or `CANCELLED`) and view a delivery countdown.
 - Track four document types per PO: PO sheet, design sheet, label artwork, and packing material artwork.
 - Upload or replace PDF documents, mark a document as pending with a reason, and remove uploaded documents.
-- View document status and pending reasons in the desktop tracking screen.
+- Record dated production entries for yarn dispatch, weaving, stitching, and packing.
+- Maintain label, packing material, polybag, and carton-box details and statuses.
+- Upload purchase invoices with manually entered amount and currency; totals are grouped by currency and INR purchases are compared with the allocated amount.
+- Record dispatch and require the appropriate domestic or export documents before the PO is closed.
+- Play a daily 9:00 AM local reminder while the desktop client is running.
 
-Uploading a PO sheet changes a purchase order from `INITIATED` to `PROCESSING`. Each PO can have at most one record per document type.
+Uploading a PO sheet changes a purchase order from `INITIATED` to `PROCESSING`. Each PO can have at most one record per document type. Closed POs are read-only through the application.
 
 ## Technology
 
@@ -18,7 +23,7 @@ Uploading a PO sheet changes a purchase order from `INITIATED` to `PROCESSING`. 
 - Spring Boot 4.1.1, Spring MVC, Spring Data JPA, and Jakarta Bean Validation
 - PostgreSQL
 - JavaFX 21 with FXML
-- Maven (the Maven Wrapper is included)
+- Apache Maven
 
 ## Project layout
 
@@ -64,13 +69,13 @@ The configured database must exist and be accessible to the application. Hiberna
 Start the REST API from the repository root:
 
 ```bash
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
 In another terminal, launch the JavaFX desktop client:
 
 ```bash
-./mvnw javafx:run
+mvn javafx:run
 ```
 
 The API listens on port `8080` by default and uses the `/api/v1` context path. The desktop client currently connects to `http://localhost:8080/api/v1`, so run the API locally at that address when using the client.
@@ -89,15 +94,27 @@ All routes below are prefixed with `/api/v1`.
 | `GET` | `/windows/po/documents/{documentId}` | Download a document by ID |
 | `DELETE` | `/windows/po/{poId}/documents/{documentType}` | Remove an uploaded document by PO and type |
 | `DELETE` | `/windows/po/documents/{documentId}` | Remove an uploaded document by ID |
+| `POST` | `/windows/po/{poId}/dispatch` | Record dispatch; closes the PO after all required documents are uploaded |
+| `GET` | `/windows/po/{poId}/production-logs?stage={stage}` | List production entries for a stage |
+| `POST` | `/windows/po/{poId}/production-logs` | Add a production entry |
+| `DELETE` | `/windows/po/production-logs/{logId}` | Remove a production entry |
+| `GET` / `POST` | `/windows/po/{poId}/materials` | List or add material records |
+| `PUT` / `DELETE` | `/windows/po/materials/{materialId}` | Update or remove a material record |
+| `POST` | `/windows/po/materials/{materialId}/artwork` | Upload material artwork |
+| `GET` | `/windows/po/materials/{materialId}/artwork` | Download material artwork |
+| `GET` / `POST` | `/windows/po/{poId}/invoices` | List invoice totals or upload an invoice with its amount and currency |
+| `GET` / `DELETE` | `/windows/po/invoices/{invoiceId}/file` or `/windows/po/invoices/{invoiceId}` | Download or remove an invoice |
 
 Document types are `PO_SHEET`, `DESIGN_SHEET`, `LABEL_ARTWORK`, and `PACKING_MATERIAL_ARTWORK`. Pending reasons are `CUSTOMER_NOT_ISSUED`, `DESIGNER_NOT_ISSUED`, and `CUSTOMER_NOT_YET_APPROVED`. Purchase-order creation requires a non-blank `poNumber` and a `deliveryDate` in ISO format (`YYYY-MM-DD`).
+
+Production stages are `YARN_DESPATCHED`, `WEAVING_PRODUCTION`, `STITCHING_STATUS`, and `PACKING_STATUS`. Material types and statuses follow the options shown in the desktop client. Domestic dispatch requires `DOMESTIC_INVOICE`, `PACKING_LIST`, and `E_WAY_BILL`; export dispatch requires `EXPORT_INVOICE`, `PACKING_LIST`, `SHIPPING_BILL`, `SEA_WAY_BILL`, and `BILL_OF_LADING`. Purchase budgets are currently treated as INR; invoice totals in other currencies are displayed separately and are not converted.
 
 ## Tests
 
 Run the test suite with:
 
 ```bash
-./mvnw test
+mvn test
 ```
 
 The current Spring application-context test requires the configured application dependencies, including a reachable PostgreSQL database.

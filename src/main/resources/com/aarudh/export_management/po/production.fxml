@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.aarudh.export_management.windows.ui.ProductionController">
+    <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+    <HBox alignment="CENTER_LEFT" spacing="20">
+        <Label fx:id="poHeading" text="Production Status" HBox.hgrow="ALWAYS">
+            <font><Font name="System Bold" size="22"/></font>
+        </Label>
+        <Label fx:id="countdownLabel" text="--" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+    </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Button fx:id="yarnButton" text="Yarn Despatched" onAction="#yarnDespatched"/>
+        <Button fx:id="weavingButton" text="Weaving Production" onAction="#weavingProduction"/>
+        <Button fx:id="materialsButton" text="Material Status" onAction="#materialStatus"/>
+        <Button text="Stitching Status" onAction="#stitchingStatus"/>
+        <Button text="Packing Status" onAction="#packingStatus"/>
+        <Button text="Invoices" onAction="#invoices"/>
+        <Button text="Despatched" onAction="#dispatch"/>
+    </HBox>
+    <Label text="Recent production entries"/>
+    <TextArea fx:id="logArea" promptText="Select a production stage to add an entry." VBox.vgrow="ALWAYS"/>
+    <HBox alignment="CENTER_RIGHT" spacing="10">
+        <Button text="Back to PO Tracking" onAction="#backToTracking"/>
+    </HBox>
+</VBox>

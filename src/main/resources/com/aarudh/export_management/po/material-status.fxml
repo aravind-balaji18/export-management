@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<VBox spacing="12" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.aarudh.export_management.windows.ui.MaterialStatusController">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label fx:id="poLabel" text="PO"/>
+        <Label fx:id="selectedTypeLabel" text="Labels"/>
+    </HBox>
+    <HBox spacing="8">
+        <Button text="Label" onAction="#showLabels"/>
+        <Button text="Packing Material" onAction="#showPackingMaterial"/>
+        <Button text="Polybag" onAction="#showPolybags"/>
+        <Button text="Carton Box" onAction="#showCartons"/>
+    </HBox>
+    <TableView fx:id="materialTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="artworkColumn" text="Artwork documents" prefWidth="220"/>
+            <TableColumn fx:id="sizeColumn" text="Size" prefWidth="100"/>
+            <TableColumn fx:id="qualityColumn" text="Quality / ply" prefWidth="100"/>
+            <TableColumn fx:id="quantityColumn" text="Order quantity" prefWidth="100"/>
+            <TableColumn fx:id="materialColumn" text="Material" prefWidth="90"/>
+            <TableColumn fx:id="shippingMarkColumn" text="Shipping mark" prefWidth="130"/>
+            <TableColumn fx:id="colourColumn" text="Carton colour" prefWidth="100"/>
+            <TableColumn fx:id="statusColumn" text="Status" prefWidth="180"/>
+        </columns>
+    </TableView>
+    <HBox spacing="8">
+        <Button text="Add" onAction="#addMaterial"/>
+        <Button text="Edit selected" onAction="#editMaterial"/>
+        <Button text="Upload our artwork" onAction="#uploadArtwork"/>
+        <Button text="Open our artwork" onAction="#openArtwork"/>
+        <Button text="Remove selected" onAction="#removeMaterial"/>
+        <Button text="Back" onAction="#back"/>
+    </HBox>
+</VBox>

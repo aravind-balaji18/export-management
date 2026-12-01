@@ -7,8 +7,10 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import com.aarudh.export_management.model.enums.OrderType;
 
 public class PurchaseOrderRow {
 
@@ -22,13 +24,19 @@ public class PurchaseOrderRow {
     private final StringProperty status = new SimpleStringProperty();
 
     private final List<DocumentResponse> documents;
+    private final OrderType orderType;
+    private final BigDecimal allocatedPurchaseAmount;
 
-    public PurchaseOrderRow(UUID poId, String poNumber, LocalDate deliveryDate, String status, List<DocumentResponse> documents) {
+    public PurchaseOrderRow(UUID poId, String poNumber, LocalDate deliveryDate, String status,
+                            List<DocumentResponse> documents, OrderType orderType,
+                            BigDecimal allocatedPurchaseAmount) {
         this.poId = poId;
         this.poNumber.set(poNumber);
         this.deliveryDate.set(deliveryDate);
         this.status.set(status);
         this.documents = documents;
+        this.orderType = orderType;
+        this.allocatedPurchaseAmount = allocatedPurchaseAmount;
     }
 
     public UUID getPoId() {
@@ -61,5 +69,13 @@ public class PurchaseOrderRow {
 
     public List<DocumentResponse> getDocuments() {
         return documents;
+    }
+
+    public OrderType getOrderType() {
+        return orderType;
+    }
+
+    public BigDecimal getAllocatedPurchaseAmount() {
+        return allocatedPurchaseAmount;
     }
 }
